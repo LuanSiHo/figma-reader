@@ -1,0 +1,12 @@
+{
+  "name": "figma-reader",
+  "owner": { "name": "luanhosi" },
+  "description": "Figma reader skill for Claude Code",
+  "plugins": [
+    {
+      "name": "figma-reader",
+      "source": "./",
+      "description": "Read Figma designs via the REST API so Claude can implement matching UI."
+    }
+  ]
+}

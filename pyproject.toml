@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "figma-reader"
+version = "0.1.0"
+description = "Read-only Figma REST client that prints compact design specs for coding agents"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+figma-reader = "figma_reader.cli:main"
+
+# The package lives inside the skill folder so the skill works without pip.
+[tool.setuptools]
+package-dir = { "" = "skills/figma-reader/scripts" }
+packages = ["figma_reader"]
