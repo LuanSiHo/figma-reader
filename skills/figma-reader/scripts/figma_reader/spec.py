@@ -202,7 +202,7 @@ def simplify(n, parent, ctx):
         o["stroke"] = clean({"paint": strokes, "weight": weight, "align": n.get("strokeAlign"),
                              "dashes": n.get("strokeDashes")})
     radii = n.get("rectangleCornerRadii")
-    if radii:
+    if radii and any(radii):
         o["radius"] = " ".join(str(rnd(r)) for r in radii)
     elif n.get("cornerRadius"):
         o["radius"] = rnd(n["cornerRadius"])

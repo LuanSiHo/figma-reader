@@ -85,6 +85,10 @@ class SimplifyTest(unittest.TestCase):
         self.assertEqual(badge["pos"], [300, -10])
         self.assertEqual(badge["fill"], [{"image": "abcdef1234", "scale": "FILL"}])
 
+    def test_all_zero_corner_radii_are_omitted(self):
+        node = {"id": "9:1", "type": "GROUP", "rectangleCornerRadii": [0, 0, 0, 0]}
+        self.assertNotIn("radius", simplify(node, None, make_context({})))
+
     def test_unknown_variable_keeps_id(self):
         node, entry = load()
         spec = simplify(node, None, make_context(entry))
