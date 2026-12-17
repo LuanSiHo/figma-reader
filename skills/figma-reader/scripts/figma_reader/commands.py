@@ -2,16 +2,28 @@
 import os
 import re
 import sys
+import unicodedata
 
 from .client import CACHE_DIR, fetch, save
 from .output import outline, to_yaml
-from .spec import hex_color, is_icon, make_context, rnd, simplify
+from .spec import ICON_MAX, hex_color, is_icon, make_context, rnd, simplify
 
 OUT_DIR = os.path.join(CACHE_DIR, "out")
 IMAGE_EXT = {"image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}
+# Default layer names Figma generates ("Vector", "Group 33652", "Oval Copy 4", "01"): useless as file names.
+GENERIC_NAME = re.compile(
+    r"^(\d+|(vector|frame|group|fill|path|union|subtract|intersect|exclude|rectangle|ellipse|oval|star"
+    r"|polygon|line|shape|layer|icon|combined shape|mask|image)([\s_-]*(\d+|copy))*)$",
+    re.IGNORECASE,
+)
+NEAR_TEXT = 48  # max gap in px between an icon and the text it is named after
+LABEL_LEVELS = 3  # how many ancestors up to look for that text
 
 
 def slug(s):
+    """ASCII file-name slug; accents are dropped so "Tìm kiếm" becomes "tim_kiem"."""
+    s = unicodedata.normalize("NFKD", s.replace("đ", "d").replace("Đ", "D"))
+    s = "".join(c for c in s if not unicodedata.combining(c))
     return re.sub(r"\W+", "_", s, flags=re.ASCII).strip("_").lower() or "node"
 
 
@@ -47,11 +59,42 @@ def cmd_shot(client, ref, args):
         print(dest)
 
 
+def gap(a, b):
+    """Distance in px between the edges of two bounding boxes (0 when they overlap)."""
+    dx = max(0, a["x"] - (b["x"] + b["width"]), b["x"] - (a["x"] + a["width"]))
+    dy = max(0, a["y"] - (b["y"] + b["height"]), b["y"] - (a["y"] + a["height"]))
+    return (dx * dx + dy * dy) ** 0.5
+
+
+def texts_in(n, skip):
+    if n is skip or n.get("visible") is False:
+        return []
+    if n["type"] == "TEXT":
+        return [n] if n.get("characters", "").strip() and n.get("absoluteBoundingBox") else []
+    return [t for c in n.get("children") or [] for t in texts_in(c, skip)]
+
+
+def icon_label(icon, ancestors):
+    """File name for an icon: its layer name, else the nearest text label, else the generic layer name."""
+    name = icon.get("name", "icon")
+    if not GENERIC_NAME.match(name.strip()):
+        return name
+    box = icon.get("absoluteBoundingBox")
+    if box and max(box["width"], box["height"]) <= ICON_MAX:  # large vectors are decoration, not labelled icons
+        for parent in list(reversed(ancestors))[:LABEL_LEVELS]:
+            near = [(gap(box, t["absoluteBoundingBox"]), t) for t in texts_in(parent, icon)]
+            near = [(d, t) for d, t in near if d <= NEAR_TEXT]
+            if near:
+                text = min(near, key=lambda x: x[0])[1]["characters"]
+                return " ".join(text.split()[:4])
+    return name
+
+
 def collect_assets(node):
-    """Icons (one per component) and image-fill refs (ref → first node name) under node."""
+    """Icons as (node, label), one per component, and image-fill refs (ref → first node name) under node."""
     icons, images, seen = [], {}, set()
 
-    def walk(n):
+    def walk(n, ancestors):
         if n.get("visible") is False:
             return
         for p in n.get("fills") or []:
@@ -61,12 +104,12 @@ def collect_assets(node):
             key = n.get("componentId") or n["id"]
             if key not in seen:
                 seen.add(key)
-                icons.append(n)
+                icons.append((n, icon_label(n, ancestors)))
             return
         for c in n.get("children") or []:
-            walk(c)
+            walk(c, ancestors + [n])
 
-    walk(node)
+    walk(node, [])
     return icons, images
 
 
@@ -87,12 +130,12 @@ def cmd_assets(client, ref, args):
 
     for i in range(0, len(icons), 50):
         batch = icons[i:i + 50]
-        links = client.render(ref["file_key"], [n["id"] for n in batch], args.format, scale)
-        for n in batch:
+        links = client.render(ref["file_key"], [n["id"] for n, _ in batch], args.format, scale)
+        for n, label in batch:
             if not links.get(n["id"]):
                 print(f"skip {n['id']} (no render)", file=sys.stderr)
                 continue
-            dest = os.path.join(out, f"{unique(n.get('name', 'icon'), n['id'])}.{args.format}")
+            dest = os.path.join(out, f"{unique(label, n['id'])}.{args.format}")
             save(dest, fetch(links[n["id"]])[0])
             print(dest)
     if images:

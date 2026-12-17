@@ -2,7 +2,7 @@ import json
 import os
 import unittest
 
-from figma_reader.commands import collect_assets
+from figma_reader.commands import collect_assets, slug
 from figma_reader.spec import hex_color, make_context, padding, simplify
 
 FIXTURE = os.path.join(os.path.dirname(__file__), "fixtures", "node.json")
@@ -96,12 +96,74 @@ class SimplifyTest(unittest.TestCase):
         self.assertEqual(button["fill"], ["#0066FF (var VariableID:1:1)"])
 
 
+def box(x, y, w, h):
+    return {"x": x, "y": y, "width": w, "height": h}
+
+
+def vector(id_, name, bb):
+    return {"id": id_, "name": name, "type": "VECTOR", "absoluteBoundingBox": bb}
+
+
+def text(id_, chars, bb):
+    return {"id": id_, "name": "label", "type": "TEXT", "characters": chars, "absoluteBoundingBox": bb}
+
+
+def group(id_, children, bb):
+    return {"id": id_, "name": "Group 1", "type": "GROUP", "absoluteBoundingBox": bb, "children": children}
+
+
 class CollectAssetsTest(unittest.TestCase):
+    def labels(self, root):
+        return [label for _, label in collect_assets(root)[0]]
+
     def test_icons_and_image_fills(self):
         node, _ = load()
         icons, images = collect_assets(node)
-        self.assertEqual([n["id"] for n in icons], ["1:6"])
+        self.assertEqual([(n["id"], label) for n, label in icons], [("1:6", "ic_arrow")])
         self.assertEqual(images, {"abcdef1234": "Badge"})
+
+    def test_generic_icon_takes_nearest_text(self):
+        root = group("1", [
+            vector("2", "Vector", box(0, 0, 24, 24)),
+            text("3", "Pizza", box(0, 30, 40, 20)),
+            text("4", "Far away", box(0, 200, 40, 20)),
+        ], box(0, 0, 100, 220))
+        self.assertEqual(self.labels(root), ["Pizza"])
+
+    def test_meaningful_layer_name_wins(self):
+        root = group("1", [vector("2", "ic_search", box(0, 0, 24, 24)), text("3", "Search", box(30, 0, 60, 24))],
+                     box(0, 0, 100, 24))
+        self.assertEqual(self.labels(root), ["ic_search"])
+
+    def test_text_too_far_keeps_layer_name(self):
+        root = group("1", [vector("2", "Fill 1", box(0, 0, 24, 24)), text("3", "Title", box(0, 100, 60, 20))],
+                     box(0, 0, 100, 120))
+        self.assertEqual(self.labels(root), ["Fill 1"])
+
+    def test_large_decorative_vector_is_not_named_after_text(self):
+        root = group("1", [vector("2", "Vector", box(0, 0, 328, 165)), text("3", "Burger", box(18, 38, 98, 34))],
+                     box(0, 0, 328, 165))
+        self.assertEqual(self.labels(root), ["Vector"])
+
+    def test_closer_ancestor_text_is_preferred(self):
+        inner = group("2", [vector("3", "Vector", box(0, 0, 24, 24)), text("4", "Home", box(0, 26, 30, 10))],
+                      box(0, 0, 30, 36))
+        root = group("1", [inner, text("5", "Settings", box(0, -20, 60, 18))], box(0, -20, 100, 60))
+        self.assertEqual(self.labels(root), ["Home"])
+
+    def test_long_text_is_cut_to_four_words(self):
+        root = group("1", [vector("2", "Vector", box(0, 0, 24, 24)),
+                           text("3", "Search your favourite food here", box(30, 0, 200, 24))], box(0, 0, 230, 24))
+        self.assertEqual(self.labels(root), ["Search your favourite food"])
+
+
+class SlugTest(unittest.TestCase):
+    def test_vietnamese_accents_are_dropped(self):
+        self.assertEqual(slug("Tìm kiếm Đồ ăn"), "tim_kiem_do_an")
+
+    def test_symbols_become_underscores(self):
+        self.assertEqual(slug("10% \nOFF"), "10_off")
+        self.assertEqual(slug("ep:cold-drink"), "ep_cold_drink")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 {
   "name": "figma-reader",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read Figma designs (layout, styles, text, components, screenshots, icons) via the Figma REST API so Claude can implement matching UI.",
   "author": {
     "name": "luanhosi"

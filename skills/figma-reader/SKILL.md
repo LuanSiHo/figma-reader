@@ -19,7 +19,7 @@ It needs the `FIGMA_TOKEN` environment variable. If it is missing, ask the user 
 1. `meta "<url>"` prints the layer outline. Use it to find the frames you need. A link without `node-id` shows pages and top-level frames.
 2. `context "<url>"` prints a YAML spec of the node. Implement from these values; do not guess sizes, colors or spacing.
 3. `shot "<url>"` renders a PNG and prints its path. Read the image to see the design, and compare it with the built UI.
-4. `assets "<url>" --out <project assets dir>` exports icons as SVG (one per component) and the original images used as fills.
+4. `assets "<url>" --out <project assets dir>` exports icons as SVG (one per component) and the original images used as fills. Icons with default layer names are named after the nearest text label; rename files to the project's convention if needed.
 5. `vars "<url>"` lists variables (design tokens) per mode. It works only on Figma Enterprise plans.
 
 A node link comes from right-click → "Copy link to selection" in Figma. `shot --ids 1:2,3:4` renders other nodes of the same file.

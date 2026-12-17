@@ -56,7 +56,7 @@ In Figma, right-click a frame → **Copy link to selection** to get a link with 
 | `meta <url>` | Layer outline: type, name, id, size. Without `node-id`: pages and top-level frames. |
 | `context <url>` | YAML spec: auto layout, padding, gap, sizing, fills, strokes, radius, effects, text and text runs, component names and props, style and variable names. |
 | `shot <url>` | Renders the node to PNG (`--scale`, `--format`, `--ids`, `--out`) and prints the file path. |
-| `assets <url>` | Exports icons (SVG, one per component) and original image fills (`--format`, `--scale`, `--out`). |
+| `assets <url>` | Exports icons (SVG, one per component) and original image fills (`--format`, `--scale`, `--out`). Icons keep their layer name; when it is a default one like "Vector" or "Group 12", they are named after the nearest text label (e.g. `pizza.svg`). |
 | `vars <url>` | Local variables per mode (Figma Enterprise only). |
 
 All commands accept `--fresh` to skip the 30-minute cache in `~/.cache/figma-reader`.
