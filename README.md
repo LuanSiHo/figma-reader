@@ -13,21 +13,21 @@ It is a lightweight, read-only alternative to a Figma MCP server: one Python fil
 In Claude Code:
 
 ```
-/plugin marketplace add OWNER/figma-reader
+/plugin marketplace add LuanSiHo/figma-reader
 /plugin install figma-reader@figma-reader
 ```
 
 ### As a plain skill (Claude Code, or any agent that reads `~/.claude/skills`)
 
 ```bash
-git clone https://github.com/OWNER/figma-reader.git
+git clone https://github.com/LuanSiHo/figma-reader.git
 cp -R figma-reader/skills/figma-reader ~/.claude/skills/
 ```
 
 ### As a CLI only
 
 ```bash
-pip install git+https://github.com/OWNER/figma-reader.git
+pip install git+https://github.com/LuanSiHo/figma-reader.git
 figma-reader --help
 ```
 
